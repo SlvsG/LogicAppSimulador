@@ -1,0 +1,98 @@
+---
+import { FEEDBACK_ENDPOINT } from '../config';
+---
+<div class="wrap fb" id="valoracion" data-endpoint={FEEDBACK_ENDPOINT}>
+  <div class="fb-head" data-reveal>
+    <h3>Califica LogicApp y deja tu comentario</h3>
+    <div class="fb-avg" aria-live="polite">
+      <strong id="fb-avg-n">—</strong>
+      <div><span class="stars-ro" id="fb-avg-s" aria-hidden="true">☆☆☆☆☆</span><small id="fb-avg-c">Aún sin valoraciones</small></div>
+    </div>
+  </div>
+
+  <div class="fb-grid">
+    <form class="fb-form" id="fb-form" novalidate>
+      <div>
+        <label for="fb-name">Tu nombre <span aria-hidden="true">*</span></label>
+        <input type="text" id="fb-name" name="name" maxlength="60" autocomplete="name" required placeholder="Ej. María López" />
+      </div>
+      <fieldset>
+        <legend>Tu valoración <span aria-hidden="true">*</span></legend>
+        <div class="stars" role="radiogroup" aria-label="Valoración de 1 a 5 estrellas">
+          <input type="radio" name="rating" id="st5" value="5" /><label for="st5" title="5 estrellas"><span class="sr">5 estrellas</span>★</label>
+          <input type="radio" name="rating" id="st4" value="4" /><label for="st4" title="4 estrellas"><span class="sr">4 estrellas</span>★</label>
+          <input type="radio" name="rating" id="st3" value="3" /><label for="st3" title="3 estrellas"><span class="sr">3 estrellas</span>★</label>
+          <input type="radio" name="rating" id="st2" value="2" /><label for="st2" title="2 estrellas"><span class="sr">2 estrellas</span>★</label>
+          <input type="radio" name="rating" id="st1" value="1" /><label for="st1" title="1 estrella"><span class="sr">1 estrella</span>★</label>
+        </div>
+      </fieldset>
+      <div>
+        <label for="fb-text">Tu comentario <span aria-hidden="true">*</span></label>
+        <textarea id="fb-text" name="comment" maxlength="500" required placeholder="¿Qué te pareció la app? ¿Qué mejorarías?"></textarea>
+        <div class="fb-count"><span id="fb-n">0</span>/500</div>
+      </div>
+      <p class="fb-err" id="fb-err" role="alert"></p>
+      <button class="btn-main" type="submit">Enviar valoración</button>
+      <p class="fb-ok" id="fb-ok" role="status" hidden>¡Gracias por tu valoración!</p>
+      <p class="fb-note">Todos los campos son obligatorios. Tu comentario se guarda en este navegador.</p>
+    </form>
+
+    <div>
+      <div class="fb-list" id="fb-list" aria-label="Comentarios"></div>
+    </div>
+  </div>
+</div>
+<script>
+  const KEY = 'logicapp-comentarios-v1';
+  type C = { name: string; rating: number; comment: string; date: string };
+  const root = document.getElementById('valoracion') as HTMLElement | null;
+  if (root) {
+    const form = document.getElementById('fb-form') as HTMLFormElement;
+    const nameI = document.getElementById('fb-name') as HTMLInputElement;
+    const textI = document.getElementById('fb-text') as HTMLTextAreaElement;
+    const err = document.getElementById('fb-err')!, ok = document.getElementById('fb-ok')!, list = document.getElementById('fb-list')!;
+    const stars = (n: number) => '★'.repeat(Math.round(n)) + '<i>' + '★'.repeat(5 - Math.round(n)) + '</i>';
+    const load = (): C[] => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+    const save = (a: C[]) => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 50))); } catch { /* almacenamiento no disponible */ } };
+    let items = load();
+
+    function paint() {
+      list.innerHTML = '';
+      if (!items.length) {
+        const e = document.createElement('div'); e.className = 'fb-empty'; e.textContent = 'Aún no hay comentarios. ¡Sé el primero en opinar!'; list.appendChild(e);
+      }
+      items.forEach((c) => {
+        const card = document.createElement('article'); card.className = 'fb-card';
+        const h = document.createElement('header');
+        const b = document.createElement('b'); b.textContent = c.name;
+        const s = document.createElement('span'); s.className = 'stars-ro'; s.innerHTML = stars(c.rating); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${c.rating} de 5 estrellas`);
+        const t = document.createElement('time'); t.textContent = new Date(c.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+        h.append(b, s, t);
+        const p = document.createElement('p'); p.textContent = c.comment;
+        card.append(h, p); list.appendChild(card);
+      });
+      const n = items.length, avg = n ? items.reduce((a, c) => a + c.rating, 0) / n : 0;
+      document.getElementById('fb-avg-n')!.textContent = n ? avg.toFixed(1) : '—';
+      document.getElementById('fb-avg-s')!.innerHTML = n ? stars(avg) : '★★★★★'.replace(/★/g, '☆');
+      document.getElementById('fb-avg-c')!.textContent = n ? (n === 1 ? '1 valoración' : `${n} valoraciones`) : 'Aún sin valoraciones';
+    }
+    paint();
+
+    textI.addEventListener('input', () => (document.getElementById('fb-n')!.textContent = String(textI.value.length)));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); ok.hidden = true;
+      const name = nameI.value.trim(), comment = textI.value.trim();
+      const r = form.querySelector<HTMLInputElement>('input[name="rating"]:checked');
+      nameI.setAttribute('aria-invalid', String(!name)); textI.setAttribute('aria-invalid', String(!comment));
+      if (!name) { err.textContent = 'Escribe tu nombre.'; nameI.focus(); return; }
+      if (!r) { err.textContent = 'Elige una valoración de 1 a 5 estrellas.'; form.querySelector<HTMLElement>('.stars input')?.focus(); return; }
+      if (!comment) { err.textContent = 'Escribe tu comentario.'; textI.focus(); return; }
+      err.textContent = '';
+      const c: C = { name, rating: Number(r.value), comment, date: new Date().toISOString() };
+      items = [c, ...items]; save(items); paint();
+      const url = root.dataset.endpoint;
+      if (url) { try { await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) }); } catch { /* el comentario ya quedó guardado localmente */ } }
+      form.reset(); document.getElementById('fb-n')!.textContent = '0'; ok.hidden = false;
+    });
+  }
+</script>

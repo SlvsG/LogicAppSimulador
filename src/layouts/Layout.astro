@@ -1,0 +1,129 @@
+---
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/instrument-sans';
+import '../styles/global.css';
+import ChessLayer from '../components/ChessLayer.astro';
+import { SITE } from '../config';
+const { title = `${SITE.name} · ${SITE.tagline}` } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={SITE.description} />
+    <meta name="theme-color" content="#060a13" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={SITE.description} />
+    <meta property="og:image" content="/img/icon-512.png" />
+    <link rel="icon" type="image/png" href="/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  </head>
+  <body>
+    <ChessLayer />
+    <slot />
+    <script>
+      // ---------- Parallax de la capa de fondo (scroll + puntero) ----------
+      const layer = document.querySelector<HTMLElement>('.chess-layer');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (layer && !reduce) {
+        let ticking = false;
+        const onScroll = () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            layer.style.setProperty('--sy', String(window.scrollY));
+            ticking = false;
+          });
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        window.addEventListener('pointermove', (e) => {
+          const x = (e.clientX / window.innerWidth - 0.5) * 2;
+          const y = (e.clientY / window.innerHeight - 0.5) * 2;
+          layer.style.setProperty('--px', x.toFixed(3));
+          layer.style.setProperty('--py', y.toFixed(3));
+        }, { passive: true });
+      }
+
+      // ---------- Menú móvil ----------
+      const btn = document.querySelector<HTMLButtonElement>('.nav-toggle');
+      const nav = document.querySelector<HTMLElement>('.nav');
+      btn?.addEventListener('click', () => {
+        const open = nav?.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(!!open));
+      });
+      nav?.querySelectorAll('a').forEach((a) =>
+        a.addEventListener('click', () => {
+          nav.classList.remove('open');
+          btn?.setAttribute('aria-expanded', 'false');
+        })
+      );
+
+      // ---------- Revelado único al entrar en pantalla ----------
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add('in');
+            io.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+
+      // ---------- Teléfonos: ciclo automático ----------
+      document.querySelectorAll<HTMLElement>('[data-cycle]').forEach((phone) => {
+        const screens = Array.from(phone.querySelectorAll<HTMLElement>('.screen'));
+        let i = 0;
+        if (reduce || screens.length < 2) return;
+        setInterval(() => {
+          screens[i].classList.remove('on');
+          i = (i + 1) % screens.length;
+          screens[i].classList.add('on');
+        }, 3400);
+      });
+
+      // ---------- Explorador por módulo ----------
+      const explorer = document.querySelector<HTMLElement>('#explorer');
+      if (explorer) {
+        const tabs = Array.from(explorer.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const panels = Array.from(explorer.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+        const screens = Array.from(explorer.querySelectorAll<HTMLElement>('.phone .screen'));
+        const select = (key: string) => {
+          tabs.forEach((t) => {
+            const on = t.dataset.key === key;
+            t.setAttribute('aria-selected', String(on));
+            t.tabIndex = on ? 0 : -1;
+          });
+          panels.forEach((p) => (p.hidden = p.dataset.key !== key));
+          screens.forEach((s) => s.classList.toggle('on', s.dataset.key === key));
+          explorer.style.setProperty('--mod', `var(--c-${key})`);
+        };
+        tabs.forEach((t, idx) => {
+          t.addEventListener('click', () => select(t.dataset.key!));
+          t.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+            const next = tabs[(idx + dir + tabs.length) % tabs.length];
+            next.focus();
+            select(next.dataset.key!);
+            e.preventDefault();
+          });
+        });
+      }
+
+      // ---------- Manual: pestañas ----------
+      document.querySelectorAll<HTMLElement>('[data-manual]').forEach((root) => {
+        const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+        tabs.forEach((t) =>
+          t.addEventListener('click', () => {
+            tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+            panels.forEach((p) => (p.hidden = p.dataset.key !== t.dataset.key));
+          })
+        );
+      });
+    </script>
+  </body>
+</html>
