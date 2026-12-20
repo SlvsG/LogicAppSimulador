@@ -1,0 +1,225 @@
+---
+import { SITE, PDF_URL } from '../config';
+
+/* Formato de cada línea de una demostración:
+   'expresión ‖ razón'   → paso con justificación
+   '# texto'             → subtítulo (I., II., Hipótesis…)
+   '∴ texto'             → conclusión                                   */
+type Thm = { n: number; t: string; lines: string[] };
+
+const conjuntos: Thm[] = [
+  { n: 2, t: 'A ⊆ A ∪ B', lines: ['x ∈ A ⇒ x ∈ A ∨ x ∈ B ‖ adición', '⇒ x ∈ A ∪ B ‖ ∪', '∴ x ∈ A ⇒ x ∈ A ∪ B'] },
+  { n: 3, t: 'A ∩ B ⊆ A', lines: ['x ∈ A ∩ B ⇒ x ∈ A ∧ x ∈ B ‖ ∩', '⇒ x ∈ A ‖ simplificación', '∴ x ∈ A ∩ B ⇒ x ∈ A'] },
+  { n: 4, t: 'A − B ⊆ A', lines: ['x ∈ A − B ⇒ x ∈ A ∧ x ∉ B ‖ −', '⇒ x ∈ A ‖ simplificación', '∴ x ∈ A − B ⇒ x ∈ A'] },
+  { n: 5, t: '∅ ⊆ A', lines: ['x ∈ ∅ ⇒ x ∈ ∅ ∨ x ∈ A ‖ adición', '⇒ F ∨ x ∈ A ‖ valor de verdad', '⇒ x ∈ A ‖ identidad', '∴ x ∈ ∅ ⇒ x ∈ A'] },
+  { n: 7, t: '(A′)′ = A', lines: [
+    '# I. x ∈ (A′)′ ⇒ x ∈ A', 'x ∈ (A′)′ ⇒ x ∉ A′ ‖ ∁', '⇒ ¬(x ∈ A′) ‖ ¬', '⇒ ¬(x ∉ A) ‖ ∁', '⇒ x ∈ A ‖ ¬', '∴ x ∈ (A′)′ ⇒ x ∈ A',
+    '# II. x ∈ A ⇒ x ∈ (A′)′', 'x ∈ A ⇒ ¬(x ∉ A) ‖ ¬', '⇒ ¬(x ∈ A′) ‖ ∁', '⇒ x ∉ A′ ‖ ¬', '⇒ x ∈ (A′)′ ‖ ∁', '∴ x ∈ A ⇒ x ∈ (A′)′'] },
+  { n: 8, t: '(A ∪ B)′ = A′ ∩ B′  (De Morgan)', lines: [
+    '# I. x ∈ (A ∪ B)′ ⇒ x ∈ A′ ∩ B′', 'x ∈ (A ∪ B)′ ⇒ x ∉ A ∪ B ‖ ∁', '⇒ ¬(x ∈ A ∪ B) ‖ ¬', '⇒ ¬(x ∈ A ∨ x ∈ B) ‖ ∪', '⇒ x ∉ A ∧ x ∉ B ‖ De Morgan', '⇒ x ∈ A′ ∧ x ∈ B′ ‖ ∁', '∴ x ∈ (A ∪ B)′ ⇒ x ∈ A′ ∩ B′'] },
+  { n: 9, t: 'A ∪ (B ∩ C) = (A ∪ B) ∩ (A ∪ C)  (distributiva)', lines: [
+    '# I. x ∈ A ∪ (B ∩ C) ⇒ x ∈ (A ∪ B) ∩ (A ∪ C)', 'x ∈ A ∪ (B ∩ C) ⇒ x ∈ A ∨ x ∈ B ∩ C ‖ ∪', '⇒ x ∈ A ∨ (x ∈ B ∧ x ∈ C) ‖ ∩', '⇒ (x ∈ A ∨ x ∈ B) ∧ (x ∈ A ∨ x ∈ C) ‖ distributividad', '⇒ x ∈ (A ∪ B) ∧ x ∈ (A ∪ C) ‖ ∪', '⇒ x ∈ (A ∪ B) ∩ (A ∪ C) ‖ ∩', '∴ x ∈ A ∪ (B ∩ C) ⇒ x ∈ (A ∪ B) ∩ (A ∪ C)'] },
+  { n: 10, t: '(A ∪ B) ∪ C = A ∪ (B ∪ C)  (asociativa)', lines: [
+    '# I. x ∈ (A ∪ B) ∪ C ⇒ x ∈ A ∪ (B ∪ C)', 'x ∈ (A ∪ B) ∪ C ⇒ x ∈ A ∪ B ∨ x ∈ C ‖ ∪', '⇒ (x ∈ A ∨ x ∈ B) ∨ x ∈ C ‖ ∪', '⇒ x ∈ A ∨ (x ∈ B ∨ x ∈ C) ‖ asociatividad', '⇒ x ∈ A ∨ x ∈ B ∪ C ‖ ∪', '⇒ x ∈ A ∪ (B ∪ C) ‖ ∪', '∴ x ∈ (A ∪ B) ∪ C ⇒ x ∈ A ∪ (B ∪ C)'] },
+  { n: 11, t: 'A − B = A ∩ B′', lines: [
+    '# I. x ∈ A − B ⇒ x ∈ A ∩ B′', 'x ∈ A − B ⇒ x ∈ A ∧ x ∉ B ‖ −', '⇒ x ∈ A ∧ x ∈ B′ ‖ ∁', '⇒ x ∈ A ∩ B′ ‖ ∩', '∴ x ∈ A − B ⇒ x ∈ A ∩ B′'] },
+  { n: 12, t: 'A ∪ (A ∩ B) = A  (absorción)', lines: [
+    '# I. x ∈ A ∪ (A ∩ B) ⇒ x ∈ A', 'x ∈ A ∪ (A ∩ B) ⇒ x ∈ A ∨ (x ∈ A ∧ x ∈ B) ‖ ∪, ∩', '⇒ (x ∈ A ∧ V) ∨ (x ∈ A ∧ x ∈ B) ‖ identidad', '⇒ x ∈ A ∧ (V ∨ x ∈ B) ‖ distributividad', '⇒ x ∈ A ∧ V ‖ identidad', '⇒ x ∈ A ‖ identidad', '∴ x ∈ A ∪ (A ∩ B) ⇒ x ∈ A'] },
+  { n: 13, t: 'A ∪ (A′ ∩ B) = A ∪ B', lines: [
+    '# I. x ∈ A ∪ (A′ ∩ B) ⊂ x ∈ A ∪ B', 'x ∈ A ∪ (A′ ∩ B) ⇒ x ∈ A ∨ (x ∈ A′ ∧ x ∈ B) ‖ ∪, ∩', '⇒ (x ∈ A ∨ x ∉ A) ∧ (x ∈ A ∨ x ∈ B) ‖ distributividad', '⇒ V ∧ (x ∈ A ∨ x ∈ B) ‖ ley de complementación', '⇒ x ∈ A ∨ x ∈ B ‖ identidad', '⇒ x ∈ A ∪ B ‖ ∪', '∴ x ∈ A ∪ (A′ ∩ B) ⇒ x ∈ A ∪ B'] },
+  { n: 14, t: 'A ∪ A′ = U', lines: [
+    '# I. A ∪ A′ ⊆ U', 'x ∈ A ∪ A′ ⇒ x ∈ A ∨ x ∈ A′ ‖ ∪', '⇒ x ∈ A ∨ x ∉ A ‖ ∁', '⇒ V ‖ ley de complementación', '⇒ x ∈ U ‖ valor de verdad', '∴ x ∈ A ∪ A′ ⇒ x ∈ U'] },
+  { n: 15, t: 'A ∪ U = U', lines: ['x ∈ A ∪ U ⇒ x ∈ A ∨ x ∈ U ‖ ∪', '⇒ x ∈ A ∨ V ‖ valor de verdad', '⇒ V ‖ identidad', '⇒ x ∈ U ‖ valor de verdad', '∴ x ∈ A ∪ U ⇒ x ∈ U'] },
+  { n: 16, t: 'A ∪ ∅ = A', lines: ['x ∈ A ∪ ∅ ⇒ x ∈ A ∨ x ∈ ∅ ‖ ∪', '⇒ x ∈ A ∨ F ‖ valor de verdad', '⇒ x ∈ A ‖ identidad', '∴ x ∈ A ∪ ∅ ⇒ x ∈ A'] },
+  { n: 17, t: 'A − ∅ = A', lines: ['x ∈ A − ∅ ⇒ x ∈ A ∧ x ∉ ∅ ‖ −', '⇒ x ∈ A ∧ V ‖ valor de verdad', '⇒ x ∈ A ‖ identidad', '∴ x ∈ A − ∅ ⇒ x ∈ A'] },
+  { n: 20, t: 'A − (B ∪ C) = (A − B) ∩ (A − C)', lines: [
+    'x ∈ A − (B ∪ C) ⇒ x ∈ A ∧ x ∉ B ∪ C ‖ −', '⇒ x ∈ A ∧ ¬(x ∈ B ∪ C) ‖ ¬', '⇒ x ∈ A ∧ ¬(x ∈ B ∨ x ∈ C) ‖ ∪', '⇒ x ∈ A ∧ (x ∉ B ∧ x ∉ C) ‖ De Morgan', '⇒ (x ∈ A ∧ x ∈ A) ∧ (x ∉ B ∧ x ∉ C) ‖ idempotencia', '⇒ (x ∈ A ∧ x ∉ B) ∧ (x ∈ A ∧ x ∉ C) ‖ asociatividad', '⇒ x ∈ A − B ∧ x ∈ A − C ‖ −', '∴ x ∈ A − (B ∪ C) ⇒ x ∈ (A − B) ∩ (A − C)'] },
+  { n: 21, t: '(A − B) − C = A − (B ∪ C)', lines: [
+    'x ∈ (A − B) − C ⇒ x ∈ A − B ∧ x ∉ C ‖ −', '⇒ (x ∈ A ∧ x ∉ B) ∧ x ∉ C ‖ −', '⇒ x ∈ A ∧ (x ∉ B ∧ x ∉ C) ‖ asociatividad', '⇒ x ∈ A ∧ ¬(x ∈ B ∨ x ∈ C) ‖ De Morgan', '⇒ x ∈ A ∧ ¬(x ∈ B ∪ C) ‖ ∪', '⇒ x ∈ A ∧ x ∉ B ∪ C ‖ ¬', '⇒ x ∈ A − (B ∪ C) ‖ −', '∴ x ∈ (A − B) − C ⇒ x ∈ A − (B ∪ C)'] },
+  { n: 22, t: 'A − (A ∩ B) = A − B', lines: [
+    'x ∈ A − (A ∩ B) ⇒ x ∈ A ∧ x ∉ A ∩ B ‖ −', '⇒ x ∈ A ∧ ¬(x ∈ A ∩ B) ‖ ¬', '⇒ x ∈ A ∧ ¬(x ∈ A ∧ x ∈ B) ‖ ∩', '⇒ x ∈ A ∧ (x ∉ A ∨ x ∉ B) ‖ De Morgan', '⇒ x ∈ A ∧ x ∉ B ‖ absorción parcial', '⇒ x ∈ A − B ‖ −', '∴ x ∈ A − (A ∩ B) ⇒ x ∈ A − B'] },
+  { n: 24, t: '(A ∪ B) ∩ (A ∪ B′) = A', lines: [
+    'x ∈ (A ∪ B) ∩ (A ∪ B′) ⇒ x ∈ A ∪ B ∧ x ∈ A ∪ B′ ‖ ∩', '⇒ (x ∈ A ∨ x ∈ B) ∧ (x ∈ A ∨ x ∈ B′) ‖ ∪', '⇒ x ∈ A ∨ (x ∈ B ∧ x ∉ B) ‖ distributividad', '⇒ x ∈ A ∨ F ‖ complemento', '⇒ x ∈ A ‖ identidad', '∴ x ∈ (A ∪ B) ∩ (A ∪ B′) ⇒ x ∈ A'] },
+  { n: 25, t: 'A △ B = (A ∪ B) − (A ∩ B)  (diferencia simétrica)', lines: [
+    'x ∈ A △ B ⇒ x ∈ A ⊻ x ∈ B ‖ △', '⇒ (x ∈ A ∨ x ∈ B) ∧ (x ∉ A ∨ x ∉ B)', '⇒ (x ∈ A ∨ x ∈ B) ∧ ¬(x ∈ B ∧ x ∈ A) ‖ De Morgan', '⇒ x ∈ A ∪ B ∧ x ∉ A ∩ B ‖ ∪, ∩', '⇒ x ∈ (A ∪ B) − (A ∩ B) ‖ −', '∴ x ∈ A △ B ⇒ x ∈ (A ∪ B) − (A ∩ B)'] },
+  { n: 27, t: 'A △ A = ∅', lines: ['x ∈ A △ A ⇒ x ∈ A ⊻ x ∈ A ‖ △', '⇒ x ∈ A ∧ x ∉ A ‖ idempotencia', '⇒ F ‖ leyes de complementación', '⇒ x ∈ ∅ ‖ identidad', '∴ x ∈ A △ A ⇒ x ∈ ∅'] },
+  { n: 28, t: 'A △ U = A′', lines: ['x ∈ A △ U ⇒ x ∈ A ⊻ x ∈ U ‖ △', '⇒ (x ∈ A ∧ x ∉ U) ∨ (x ∈ U ∧ x ∉ A)', '⇒ F ∨ x ∉ A ‖ valor de verdad', '⇒ x ∉ A ‖ identidad', '⇒ x ∈ A′ ‖ ∁', '∴ x ∈ A △ U ⇒ x ∈ A′'] },
+  { n: 32, t: 'A ⊆ B ⇒ B′ ⊆ A′', lines: ['# Hip.: x ∈ A → x ∈ B      p.d.: x ∈ B′ → x ∈ A′', 'x ∈ B′ ⇒ x ∉ B ‖ ∁', '⇒ x ∉ A ‖ MTT', '⇒ x ∈ A′ ‖ ∁', '∴ x ∈ B′ ⇒ x ∈ A′'] },
+  { n: 33, t: 'A ⊆ C ∧ A ⊆ D ⇒ A ⊆ D ∩ C', lines: ['# Hip1: x ∈ A → x ∈ C      Hip2: x ∈ A → x ∈ D      p.d.: x ∈ A → x ∈ D ∩ C', 'x ∈ A ⇒ x ∈ A ∧ x ∈ A ‖ idempotencia', '⇒ x ∈ D ∧ x ∈ A ‖ MPP', '⇒ x ∈ D ∧ x ∈ C ‖ MPP', '⇒ x ∈ D ∩ C ‖ ∩', '∴ x ∈ A ⇒ x ∈ D ∩ C'] },
+  { n: 34, t: 'A ⊆ C ∧ B ⊆ C ⇒ A ∪ B ⊆ C', lines: ['# Hip1: x ∈ A → x ∈ C      Hip2: x ∈ B → x ∈ C      p.d.: x ∈ A ∪ B → x ∈ C', 'x ∈ A ∪ B ⇒ x ∈ A ∨ x ∈ B ‖ ∪', '⇒ x ∈ C ∨ x ∈ B ‖ MPP', '⇒ x ∈ C ∨ x ∈ C ‖ MPP', '⇒ x ∈ C ‖ idempotencia', '∴ x ∈ A ∪ B ⇒ x ∈ C'] },
+  { n: 38, t: 'De Morgan generalizada 1a:  (⋃ Aᵢ)ᶜ ⊆ ⋂ Aᵢᶜ', lines: ['Sea x ∈ (⋃ᵢ₌₁ⁿ Aᵢ)ᶜ ⇒ x ∉ ⋃ᵢ₌₁ⁿ Aᵢ', '⇒ x ∉ Aᵢ para todo i = 1, …, n', '⇒ x ∈ Aᵢᶜ para todo i = 1, …, n', '⇒ x ∈ ⋂ᵢ₌₁ⁿ Aᵢᶜ', '∴ (⋃ᵢ₌₁ⁿ Aᵢ)ᶜ ⊆ ⋂ᵢ₌₁ⁿ Aᵢᶜ'] },
+  { n: 39, t: 'De Morgan generalizada 1b:  ⋂ Aᵢᶜ ⊆ (⋃ Aᵢ)ᶜ', lines: ['Sea x ∈ ⋂ᵢ₌₁ⁿ Aᵢᶜ ⇒ x ∈ Aᵢᶜ para todo i = 1, …, n', '⇒ x ∉ Aᵢ para todo i = 1, …, n', '⇒ x ∉ ⋃ᵢ₌₁ⁿ Aᵢ, es decir x ∈ (⋃ᵢ₌₁ⁿ Aᵢ)ᶜ', '∴ ⋂ᵢ₌₁ⁿ Aᵢᶜ ⊆ (⋃ᵢ₌₁ⁿ Aᵢ)ᶜ'] },
+  { n: 40, t: 'De Morgan generalizada 2a:  (⋂ Aᵢ)ᶜ ⊆ ⋃ Aᵢᶜ', lines: ['Sea x ∈ (⋂ᵢ₌₁ⁿ Aᵢ)ᶜ ⇒ x ∉ ⋂ᵢ₌₁ⁿ Aᵢ', '⇒ x ∉ Aᵢ para algún i = 1, …, n', '⇒ x ∈ Aᵢᶜ para algún i = 1, …, n', '⇒ x ∈ ⋃ᵢ₌₁ⁿ Aᵢᶜ', '∴ (⋂ᵢ₌₁ⁿ Aᵢ)ᶜ ⊆ ⋃ᵢ₌₁ⁿ Aᵢᶜ'] },
+  { n: 41, t: 'De Morgan generalizada 2b:  ⋃ Aᵢᶜ ⊆ (⋂ Aᵢ)ᶜ', lines: ['Sea x ∈ ⋃ᵢ₌₁ⁿ Aᵢᶜ ⇒ x ∈ Aᵢᶜ para algún i = 1, …, n', '⇒ x ∉ Aᵢ para algún i = 1, …, n', '⇒ x ∉ ⋂ᵢ₌₁ⁿ Aᵢ, es decir x ∈ (⋂ᵢ₌₁ⁿ Aᵢ)ᶜ', '∴ ⋃ᵢ₌₁ⁿ Aᵢᶜ ⊆ (⋂ᵢ₌₁ⁿ Aᵢ)ᶜ'] },
+];
+
+const proposicional: Thm[] = [
+  { n: 1, t: '[(p ∧ r ↔ ¬q) ∧ ¬(p ∧ q ↔ r)] → C', lines: [
+    '{p ∧ [¬(¬r) ∨ ¬q]} ∧ ¬[p ∧ (¬q ∨ r)] → C ‖ implicación', '{p ∧ (r ∨ ¬q)} ∧ ¬[p ∧ (¬q ∨ r)] → C ‖ doble negación', 'C → C ‖ complemento'] },
+];
+
+const ecConjuntos = [
+  ['Unión', 'A ∪ B = {x | x ∈ A ∨ x ∈ B}'],
+  ['Intersección', 'A ∩ B = {x | x ∈ A ∧ x ∈ B}'],
+  ['Diferencia', 'A − B = {x | x ∈ A ∧ x ∉ B}'],
+  ['Complemento', 'A′ = {x | x ∈ U ∧ x ∉ A}'],
+  ['De Morgan 1', '¬(A ∪ B) ≡ ¬A ∩ ¬B'],
+  ['De Morgan 2', '¬(A ∩ B) ≡ ¬A ∪ ¬B'],
+  ['Doble negación', '¬¬A = A'],
+  ['Distributiva', 'A ∪ (B ∩ C) = (A ∪ B) ∩ (A ∪ C)'],
+  ['Contradicción', 'A ∩ ¬A = ∅'],
+];
+const ecProp = [
+  ['Implicación', 'P → Q ≡ ¬P ∨ Q', 'Ejemplo de la app: (P ∧ Q) → R ≡ ¬(P ∧ Q) ∨ R'],
+  ['Bicondicional', 'P ↔ Q ≡ (¬P ∨ Q) ∧ (¬Q ∨ P)', ''],
+  ['Disyunción exclusiva', 'P ⊕ Q ≡ (P ∧ ¬Q) ∨ (¬P ∧ Q)', 'Verdadera cuando los valores son distintos'],
+  ['De Morgan', '¬(P ∧ Q) ≡ ¬P ∨ ¬Q  ·  ¬(P ∨ Q) ≡ ¬P ∧ ¬Q', ''],
+  ['Distributiva', 'P ∧ (Q ∨ R) ≡ (P ∧ Q) ∨ (P ∧ R)', ''],
+  ['Tercero excluido', 'P ∨ ¬P ≡ V', 'Tautología'],
+  ['Contradicción', 'P ∧ ¬P ≡ F', ''],
+  ['Identidad y dominación', 'P ∨ F ≡ P  ·  P ∧ V ≡ P  ·  P ∨ V ≡ V  ·  P ∧ F ≡ F', ''],
+];
+const iso = [
+  ['Unión  A ∪ B', 'Disyunción  P ∨ Q', 'Compuerta OR'],
+  ['Intersección  A ∩ B', 'Conjunción  P ∧ Q', 'Compuerta AND'],
+  ['Complemento  A′', 'Negación  ¬P', 'Compuerta NOT'],
+];
+
+type Ej = { q: string; sol: string[] };
+const exConj: Ej[] = [
+  { q: 'Sean A = {1, 2, 3, 4} y B = {3, 4, 5, 6}, con universo U = {1, …, 8}. Calcula A ∪ B, A ∩ B, A − B, B − A y A′.', sol: ['A ∪ B = {1, 2, 3, 4, 5, 6}', 'A ∩ B = {3, 4}', 'A − B = {1, 2}   y   B − A = {5, 6}', 'A′ = U − A = {5, 6, 7, 8}'] },
+  { q: 'Comprueba la Ley de De Morgan 1 con U = {1, …, 10}, A = {1, 2, 3, 4, 5} y B = {4, 5, 6, 7}: ¬(A ∪ B) = ¬A ∩ ¬B.', sol: ['A ∪ B = {1, 2, 3, 4, 5, 6, 7}  →  (A ∪ B)′ = {8, 9, 10}', 'A′ = {6, 7, 8, 9, 10}   y   B′ = {1, 2, 3, 8, 9, 10}', 'A′ ∩ B′ = {8, 9, 10}', 'Los dos lados dan {8, 9, 10}: la ley se cumple.'] },
+  { q: 'Verifica la distributiva A ∪ (B ∩ C) = (A ∪ B) ∩ (A ∪ C) con A = {1, 2}, B = {2, 3, 4} y C = {4, 5}.', sol: ['B ∩ C = {4}  →  A ∪ (B ∩ C) = {1, 2, 4}', 'A ∪ B = {1, 2, 3, 4}   y   A ∪ C = {1, 2, 4, 5}', '(A ∪ B) ∩ (A ∪ C) = {1, 2, 4}', 'Coinciden.'] },
+  { q: 'Con A = {a, b, c, d} y B = {c, d, e}, calcula la diferencia simétrica de dos formas: (A − B) ∪ (B − A) y (A ∪ B) − (A ∩ B).', sol: ['(A − B) ∪ (B − A) = {a, b} ∪ {e} = {a, b, e}', '(A ∪ B) − (A ∩ B) = {a, b, c, d, e} − {c, d} = {a, b, e}', 'Resultado igual: es el Teorema 25.'] },
+  { q: 'Comprueba la absorción A ∪ (A ∩ B) = A con A = {1, 2, 3} y B = {3, 4}.', sol: ['A ∩ B = {3}', 'A ∪ (A ∩ B) = {1, 2, 3} ∪ {3} = {1, 2, 3} = A', 'Es el Teorema 12.'] },
+  { q: 'Demuestra que A ∩ B ⊆ A.', sol: ['x ∈ A ∩ B ⇒ x ∈ A ∧ x ∈ B   (definición de ∩)', '⇒ x ∈ A   (simplificación)', '∴ A ∩ B ⊆ A   (Teorema 3)'] },
+];
+const exProp: Ej[] = [
+  { q: 'Construye la tabla de verdad de P → Q.', sol: ['P=V, Q=V → V', 'P=V, Q=F → F', 'P=F, Q=V → V', 'P=F, Q=F → V', 'Solo es falsa cuando el antecedente es verdadero y el consecuente falso.'] },
+  { q: 'Analiza (P ∧ Q) → R. ¿Es tautología, contradicción o contingencia?', sol: ['Tiene 8 filas. Solo falla en P = V, Q = V, R = F, donde (V ∧ V) → F es F.', 'En las otras 7 filas es V.', 'Es una contingencia. Equivale a ¬(P ∧ Q) ∨ R (implicación como disyunción).'] },
+  { q: 'Demuestra con tabla de verdad que ¬(P ∨ Q) ↔ (¬P ∧ ¬Q) es una tautología.', sol: ['VV: ¬(V) = F  y  ¬P ∧ ¬Q = F ∧ F = F → F ↔ F = V', 'VF: ¬(V) = F  y  F ∧ V = F → V', 'FV: ¬(V) = F  y  V ∧ F = F → V', 'FF: ¬(F) = V  y  V ∧ V = V → V', 'Las 4 filas dan V: es tautología (Ley de De Morgan).'] },
+  { q: 'Clasifica P ∨ ¬P y P ∧ ¬P.', sol: ['P ∨ ¬P vale V con P = V y con P = F: tautología (tercero excluido).', 'P ∧ ¬P vale F en ambos casos: contradicción.'] },
+  { q: 'Comprueba que P ⊕ Q ≡ (P ∧ ¬Q) ∨ (¬P ∧ Q).', sol: ['VV: P ⊕ Q = F  y  (V ∧ F) ∨ (F ∧ V) = F', 'VF: P ⊕ Q = V  y  (V ∧ V) ∨ (F ∧ F) = V', 'FV: P ⊕ Q = V  y  (F ∧ F) ∨ (V ∧ V) = V', 'FF: P ⊕ Q = F  y  (F ∧ V) ∨ (V ∧ F) = F', 'Las columnas coinciden.'] },
+  { q: 'Verifica la distributiva P ∧ (Q ∨ R) ≡ (P ∧ Q) ∨ (P ∧ R) con las 8 filas.', sol: ['Filas VVV, VVF, VFV, VFF, FVV, FVF, FFV, FFF:', 'P ∧ (Q ∨ R)       → V, V, V, F, F, F, F, F', '(P ∧ Q) ∨ (P ∧ R) → V, V, V, F, F, F, F, F', 'Las dos columnas son iguales.'] },
+];
+const exBool: Ej[] = [
+  { q: 'Encuentra la tabla de verdad y los minitérminos de F = (A ∧ B) ∨ ¬C.', sol: ['Filas ABC = 000, 010, 100, 110, 111 dan F = 1.', 'Minitérminos: m0, m2, m4, m6, m7.', 'Minimizada: F = ¬C ∨ (A ∧ B).'] },
+  { q: 'Minimiza F(A, B, C, D) = Σm(0, 2, 5, 7, 8, 10, 13, 15) con un mapa de Karnaugh.', sol: ['Mapa (AB \\ CD): fila 00 = 1 0 0 1; fila 01 = 0 1 1 0; fila 11 = 0 1 1 0; fila 10 = 1 0 0 1.', 'Grupo 1: celdas 0, 2, 8, 10 (cuádruple) → B′D′', 'Grupo 2: celdas 5, 7, 13, 15 (cuádruple) → BD', 'Expresión minimizada: F = B′D′ + BD.'] },
+  { q: 'Comprueba la Ley de De Morgan booleana ~(A | B) = ~A & ~B con una tabla.', sol: ['A=0, B=0: ~(0) = 1  y  1 & 1 = 1', 'A=0, B=1: ~(1) = 0  y  1 & 0 = 0', 'A=1, B=0: ~(1) = 0  y  0 & 1 = 0', 'A=1, B=1: ~(1) = 0  y  0 & 0 = 0', 'Las dos salidas coinciden en las 4 filas.'] },
+  { q: 'Demuestra la absorción A | (A & B) = A.', sol: ['A=0: 0 | (0 & B) = 0 | 0 = 0 = A', 'A=1: 1 | (1 & B) = 1 = A', 'En ambos casos la salida es A.'] },
+  { q: 'Minimiza F(A, B, C) = Σm(1, 3, 5, 7).', sol: ['001, 011, 101, 111: en todas C = 1 y A, B toman todos los valores.', 'Se combinan por pares hasta quedar el implicante --1.', 'F = C.'] },
+  { q: 'Arma en Relación el circuito de A·B′ + A′·B (XOR de dos entradas) y escribe su ecuación.', sol: ['Minitérminos con A, B: 01 y 10 (m1, m2).', 'Ecuación que muestra la app: f = A′·B + A·B′.', 'Circuito: dos NOT, dos AND y una OR. La salida es 1 solo cuando A ≠ B.'] },
+];
+
+const split = (l: string) => { const i = l.indexOf(' ‖ '); return i < 0 ? [l, ''] : [l.slice(0, i), l.slice(i + 3)]; };
+---
+<section id="teoremas">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <h2 class="h2">Teoremas, ecuaciones y ejercicios</h2>
+      <p class="lede">
+        Las matemáticas detrás de LogicApp, tomadas de la tesis «Analizador de Teoremas Lógicos»: las ecuaciones que implementa la app,
+        las demostraciones que sirvieron para construirla y ejercicios para practicar con el simulador.
+      </p>
+      <div class="btns" style="margin-top:6px">
+        <a class="btn-main" href={PDF_URL} target="_blank" rel="noopener noreferrer">Ver la tesis (PDF)</a>
+        <a class="btn-ghost" href="#simulador">Practicar en el simulador</a>
+      </div>
+    </div>
+
+    <div class="manual" data-manual>
+      <div class="m-tabs" role="tablist" aria-label="Contenido matemático">
+        <button class="m-tab" role="tab" data-key="ecuaciones" aria-selected="true" style="--tc:var(--blue)">Ecuaciones</button>
+        <button class="m-tab" role="tab" data-key="teoremas" aria-selected="false" style="--tc:var(--c-proposicional)">Teoremas y demostraciones</button>
+        <button class="m-tab" role="tab" data-key="ejercicios" aria-selected="false" style="--tc:var(--c-relacion)">Ejercicios</button>
+      </div>
+
+      <!-- ECUACIONES -->
+      <div class="t-panel" role="tabpanel" data-key="ecuaciones">
+        <h3 class="t-h" style="--tc:var(--c-conjuntos)">Lógica de Conjuntos</h3>
+        <div class="eq-grid">
+          {ecConjuntos.map(([n, e]) => <div class="eq-card"><span>{n}</span><code class="eq">{e}</code></div>)}
+        </div>
+
+        <h3 class="t-h" style="--tc:var(--c-proposicional)">Lógica Proposicional</h3>
+        <p class="t-p">
+          El evaluador sustituye cada variable por 1 o 0 y reduce la cadena de izquierda a derecha: primero las negaciones,
+          luego los paréntesis más internos y al final cada conectivo (∧, ∨, ⊕, →, ↔). La tabla de verdad tiene 2ⁿ filas para n variables.
+        </p>
+        <div class="eq-grid">
+          {ecProp.map(([n, e, c]) => <div class="eq-card"><span>{n}</span><code class="eq">{e}</code>{c && <small>{c}</small>}</div>)}
+        </div>
+
+        <h3 class="t-h" style="--tc:var(--c-booleana)">Lógica Booleana y Relación</h3>
+        <p class="t-p">
+          Para 1 a 5 variables la app usa Quine–McCluskey: combina minitérminos que difieren en un solo bit hasta obtener los implicantes primos
+          y elige una cobertura mínima (los esenciales más una cobertura voraz del resto).
+        </p>
+        <div class="eq-grid">
+          <div class="eq-card"><span>Suma de productos</span><code class="eq">F = Σm(…)</code><small>Minitérminos: filas donde F = 1</small></div>
+          <div class="eq-card"><span>Producto de sumas</span><code class="eq">F = ΠM(…)</code><small>Maxitérminos: filas donde F = 0</small></div>
+          <div class="eq-card wide"><span>Ejemplo de la tesis</span><code class="eq">F(A,B,C,D) = Σm(0, 2, 5, 7, 8, 10, 13, 15)  →  F = B′D′ + BD</code></div>
+          <div class="eq-card wide"><span>Simulador de Circuitos (mapa K de 3 variables)</span><code class="eq">f = A′·B′·C′ + A′·B·C + A·B′·C + A·B·C′</code><small>La notación del módulo Relación usa A′ para la negación, · para AND y + para OR.</small></div>
+        </div>
+        <div class="kmap-ex" role="img" aria-label="Mapa de Karnaugh 4 por 4 del ejemplo">
+          <table>
+            <thead><tr><th>AB \ CD</th><th>00</th><th>01</th><th>11</th><th>10</th></tr></thead>
+            <tbody>
+              <tr><th>00</th><td class="on">1</td><td>0</td><td>0</td><td class="on">1</td></tr>
+              <tr><th>01</th><td>0</td><td class="on">1</td><td class="on">1</td><td>0</td></tr>
+              <tr><th>11</th><td>0</td><td class="on">1</td><td class="on">1</td><td>0</td></tr>
+              <tr><th>10</th><td class="on">1</td><td>0</td><td>0</td><td class="on">1</td></tr>
+            </tbody>
+          </table>
+          <p class="t-p">Grupo 1: celdas 0, 2, 8, 10 → B′D′. Grupo 2: celdas 5, 7, 13, 15 → BD.</p>
+        </div>
+
+        <h3 class="t-h" style="--tc:var(--blue)">Los tres sistemas son isomorfos</h3>
+        <p class="t-p">Por eso la app traslada un problema de un dominio a otro: lo que se hace con conjuntos se puede hacer con proposiciones o con compuertas.</p>
+        <div class="iso">
+          {iso.map((r) => <div class="iso-row">{r.map((c) => <span>{c}</span>)}</div>)}
+        </div>
+      </div>
+
+      <!-- TEOREMAS -->
+      <div class="t-panel" role="tabpanel" data-key="teoremas" hidden>
+        <p class="t-p">
+          Cada demostración parte de un elemento x y sigue una cadena de equivalencias, justificando cada paso. Los números son los de la tesis.
+          Toca un teorema para ver sus pasos.
+        </p>
+        <h3 class="t-h" style="--tc:var(--c-proposicional)">Proposicional</h3>
+        {proposicional.map((t) => (
+          <details class="thm"><summary><b>Teorema {t.n}</b> <span>{t.t}</span></summary>
+            <div class="proof">{t.lines.map((l) => { const [e, r] = split(l); return l.startsWith('# ') ? <div class="pl sub">{l.slice(2)}</div> : l.startsWith('∴') ? <div class="pl end">{l}</div> : <div class="pl"><span class="e">{e}</span>{r && <span class="r">{r}</span>}</div>; })}</div>
+          </details>
+        ))}
+        <h3 class="t-h" style="--tc:var(--c-conjuntos)">Conjuntos</h3>
+        {conjuntos.map((t) => (
+          <details class="thm"><summary><b>Teorema {t.n}</b> <span>{t.t}</span></summary>
+            <div class="proof">{t.lines.map((l) => { const [e, r] = split(l); return l.startsWith('# ') ? <div class="pl sub">{l.slice(2)}</div> : l.startsWith('∴') ? <div class="pl end">{l}</div> : <div class="pl"><span class="e">{e}</span>{r && <span class="r">{r}</span>}</div>; })}</div>
+          </details>
+        ))}
+        <p class="t-p" style="margin-top:18px">Los teoremas 6, 18, 19, 23, 26, 29 a 31 y 35 a 37 están completos en la tesis (PDF), sección 7.6.</p>
+      </div>
+
+      <!-- EJERCICIOS -->
+      <div class="t-panel" role="tabpanel" data-key="ejercicios" hidden>
+        <p class="t-p">Resuélvelos primero a mano, abre la solución para comprobar y luego revísalos en el <a href="#simulador">simulador</a>: escribe los conjuntos, la proposición o la expresión y compara.</p>
+        {([['Lógica de Conjuntos', 'var(--c-conjuntos)', exConj, 'Conjuntos'], ['Lógica Proposicional', 'var(--c-proposicional)', exProp, 'Proposicional'], ['Lógica Booleana', 'var(--c-booleana)', exBool, 'Booleana']] as const).map(([title, color, list, tag]) => (
+          <>
+            <h3 class="t-h" style={`--tc:${color}`}>{title}</h3>
+            <ol class="ex-list">
+              {list.map((e, i) => (
+                <li>
+                  <p class="ex-q"><b>Ejercicio {i + 1}.</b> {e.q}</p>
+                  <details class="ex-sol"><summary>Ver solución</summary><div class="sol">{e.sol.map((s) => <p>{s}</p>)}</div></details>
+                </li>
+              ))}
+            </ol>
+          </>
+        ))}
+      </div>
+    </div>
+    <p class="t-src">Fuente: {SITE.author}, «Analizador de Teoremas Lógicos», Instituto Tecnológico de Tuxtla Gutiérrez, septiembre de 2025. Asesor: {SITE.asesor}.</p>
+  </div>
+</section>

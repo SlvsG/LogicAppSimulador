@@ -1,0 +1,38 @@
+---
+// iPhone en CSS con las pantallas reales de LogicApp.
+const { keys = ['home', 'conjuntos', 'proposicional', 'booleana', 'circuitos'], cycle = false, first = 'home', label = 'Pantallas de LogicApp en un iPhone' } = Astro.props;
+const alt: Record<string, string> = {
+  conjuntos: 'Pantalla de Lógica de Conjuntos con la intersección de 3, 4, 5 y 5, 6, 7 igual a {5}',
+  proposicional: 'Pantalla de Lógica Proposicional con la tabla de verdad de (P ∧ Q) → R',
+  booleana: 'Pantalla de Lógica Booleana con el circuito de una compuerta AND',
+  circuitos: 'Pantalla del Simulador de Circuitos Lógicos con el editor de circuito',
+};
+---
+<div class="phone" data-cycle={cycle ? '' : undefined} role="img" aria-label={label}>
+  <span class="btn b1"></span><span class="btn b2"></span><span class="btn b3"></span><span class="btn pw"></span>
+  <div class="bezel">
+    <div class="glass">
+      {keys.map((k) => { const f = k === 'relacion' ? 'circuitos' : k; return (
+        <div class:list={['screen', { on: k === first }]} data-key={k}>
+          {k === 'home' ? (
+            <div class="home">
+              <div class="island"></div>
+              <div class="status"><span>9:41</span><span class="bars">5G ▮</span></div>
+              <span class="help">?</span>
+              <h3>LogicApp</h3>
+              <div class="tiles">
+                <div class="tile t-conj"><i>◈</i><span>Lógica de<br />Conjuntos</span></div>
+                <div class="tile t-prop"><i>ƒ(x)</i><span>Lógica<br />Proposicional</span></div>
+                <div class="tile t-bool"><i>▮▮▮</i><span>Lógica Booleana</span></div>
+                <div class="tile t-rel"><i>⋎</i><span>Relación</span></div>
+              </div>
+              <img class="home-logo" src="/img/logo-256.webp" alt="" width="40" height="40" />
+            </div>
+          ) : (
+            <img src={`/img/screen-${f}.webp`} alt={alt[f]} width="780" height="1700" loading="lazy" decoding="async" />
+          )}
+        </div>
+      ); })}
+    </div>
+  </div>
+</div>

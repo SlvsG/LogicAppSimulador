@@ -1,0 +1,64 @@
+---
+// Fondo vivo: aurora azul/roja del logo + piezas de ajedrez y logos que flotan por toda la página.
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const between = (a: number, b: number) => a + rnd() * (b - a);
+
+const kinds = ['rook','pawn','bishop','queen','king','knight','pawn','rook','bishop','queen','king','knight','pawn','bishop','rook','knight'];
+const colors = ['var(--blue)', 'var(--red)', '#e8eefb'];
+
+const pieces = kinds.map((kind, i) => ({
+  kind,
+  l: between(2, 92),
+  t: between(2, 90),
+  size: kind === 'knight' ? between(70, 120) : between(34, 74),
+  dur: between(22, 46),
+  delay: -between(0, 30),
+  dx: Math.round(between(-18, 18) * 10) / 10,
+  dy: Math.round(between(-22, 22) * 10) / 10,
+  r0: Math.round(between(-25, 25)),
+  r1: Math.round(between(-70, 70)),
+  depth: Math.round(between(0.3, 1.6) * 100) / 100,
+  color: colors[i % 3],
+  op: Math.round(between(0.32, 0.7) * 100) / 100,
+}));
+
+const logos = [
+  { l: 6, t: 58, size: 74, dur: 19, delay: -4, depth: 0.7 },
+  { l: 88, t: 34, size: 96, dur: 26, delay: -11, depth: 1.1 },
+  { l: 72, t: 84, size: 60, dur: 22, delay: -7, depth: 0.5 },
+];
+---
+<div class="chess-layer" aria-hidden="true">
+  <div class="aurora a-blue"></div>
+  <div class="aurora a-red"></div>
+  <div class="grid-dots"></div>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="p-pawn" viewBox="0 0 48 48"><circle cx="24" cy="13" r="7"/><path d="M16 39c0-9 3-13 8-15 5 2 8 6 8 15z"/><rect x="11" y="39" width="26" height="6" rx="2.5"/></symbol>
+      <symbol id="p-rook" viewBox="0 0 48 48"><path d="M12 5h7v5h3V5h4v5h3V5h7v12l-5 4v15l5 4v6H12v-6l5-4V21l-5-4z"/></symbol>
+      <symbol id="p-bishop" viewBox="0 0 48 48"><circle cx="24" cy="6" r="3.2"/><path d="M24 10c-10 8-11 17-5 21l-2 6h14l-2-6c6-4 5-13-5-21z"/><rect x="11" y="38" width="26" height="7" rx="2.5"/></symbol>
+      <symbol id="p-queen" viewBox="0 0 48 48"><circle cx="7" cy="12" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="24" cy="6" r="3"/><circle cx="32" cy="8" r="3"/><circle cx="41" cy="12" r="3"/><path d="M8 15l5 20 6-19 5 19 5-19 6 19 5-20-4 25H12z"/><rect x="10" y="39" width="28" height="6" rx="2.5"/></symbol>
+      <symbol id="p-king" viewBox="0 0 48 48"><rect x="22" y="2" width="4" height="12" rx="1"/><rect x="18" y="6" width="12" height="4" rx="1"/><path d="M24 15c-11 0-15 9-11 18l-2 6h26l-2-6c4-9 0-18-11-18z"/><rect x="10" y="39" width="28" height="6" rx="2.5"/></symbol>
+    </defs>
+  </svg>
+
+  {pieces.map((p) => (
+    <div class="cp" style={`--l:${p.l}%;--t:${p.t}%;--s:${p.size}px;--depth:${p.depth};`}>
+      <div class="cp-in" style={`--dur:${p.dur}s;--delay:${p.delay}s;--dx:${p.dx}vw;--dy:${p.dy}vh;--r0:${p.r0}deg;--r1:${p.r1}deg;--c:${p.color};--op:${p.op};`}>
+        {p.kind === 'knight'
+          ? <img src="/img/pieza.webp" alt="" width="120" height="120" loading="lazy" decoding="async" />
+          : <svg viewBox="0 0 48 48" width="100%" height="100%"><use href={`#p-${p.kind}`} /></svg>}
+      </div>
+    </div>
+  ))}
+
+  {logos.map((g) => (
+    <div class="cp cl" style={`--l:${g.l}%;--t:${g.t}%;--s:${g.size}px;--depth:${g.depth};`}>
+      <div class="cp-in logo-orb" style={`--dur:${g.dur}s;--delay:${g.delay}s;--dx:6vw;--dy:-9vh;--r0:-8deg;--r1:14deg;--op:1;`}>
+        <img src="/img/logo-256.webp" alt="" width="96" height="96" loading="lazy" decoding="async" />
+      </div>
+    </div>
+  ))}
+</div>

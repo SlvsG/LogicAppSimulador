@@ -1,0 +1,52 @@
+---
+import '../styles/sim.css';
+import Feedback from './Feedback.astro';
+---
+<section id="simulador">
+  <div class="wrap sim-wrap">
+    <div>
+      <div class="sec-head" data-reveal style="margin-bottom:0">
+        <h2 class="h2">Pruébala aquí mismo</h2>
+        <p class="lede">
+          Este es LogicApp funcionando en tu navegador, dentro de un iPhone. Toca un tema y úsala igual que en el teléfono: escribe, calcula y mira el resultado.
+        </p>
+      </div>
+      <div class="sim-chips" role="group" aria-label="Ir a un tema">
+        <button data-sim-go="home" aria-pressed="true">Inicio</button>
+        <button data-sim-go="conjuntos" aria-pressed="false">Conjuntos</button>
+        <button data-sim-go="proposicional" aria-pressed="false">Proposicional</button>
+        <button data-sim-go="booleana" aria-pressed="false">Booleana</button>
+        <button data-sim-go="relacion" aria-pressed="false">Relación</button>
+        <button class="play" data-sim-shake>♞ Agitar · modo juego</button>
+        <button data-sim-help>? Instructivo</button>
+      </div>
+      <ul class="sim-tips">
+        <li>En el iPhone, el modo juego se abre agitando el teléfono. Aquí usa el botón «Agitar».</li>
+        <li>Es la misma app: mismos temas, mismos cálculos, mismas pantallas. Escribe en los campos y todo responde al instante.</li>
+        <li>En Relación, arrastra las compuertas, toca una y luego otra para conectarlas, y haz doble toque en una entrada para cambiar su valor.</li>
+      </ul>
+    </div>
+
+    <div class="sim-phone-col">
+      <div class="phone sim-phone" id="sim" aria-label="Simulador de LogicApp en un iPhone">
+        <span class="btn b1"></span><span class="btn b2"></span><span class="btn b3"></span><span class="btn pw"></span>
+        <div class="bezel">
+          <div class="glass" id="sim-glass">
+            <div class="sim-scale" id="sim-scale">
+              <div class="sim-topbar"></div>
+              <div class="sim-island"></div>
+              <div class="sim-status"><span>9:41</span><span>5G ▮</span></div>
+              <div class="sim-view" id="sim-view"></div>
+              <div class="sim-layer" id="sim-layer"></div>
+              <div class="sim-home-ind"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <Feedback />
+</section>
+<script>
+  import '../scripts/sim.ts';
+</script>

@@ -1,0 +1,374 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Phone from '../components/Phone.astro';
+import Simulator from '../components/Simulator.astro';
+import Teoremas from '../components/Teoremas.astro';
+import { APP_STORE_URL, SITE, PDF_URL } from '../config';
+
+const modulos = [
+  {
+    key: 'conjuntos',
+    nombre: 'Conjuntos',
+    titulo: 'Lógica de Conjuntos',
+    resumen: 'Escribe dos o más conjuntos y elige qué quieres hacer con ellos. LogicApp te da el resultado al instante.',
+    puntos: [
+      'Unión, intersección, diferencia y complemento.',
+      'Leyes de De Morgan, doble negación, conmutativa, asociativa, idempotencia, distributiva y contradicción.',
+      'Conjuntos numéricos (1, 2, 3) o alfabéticos (a, b, c).',
+      'Historial para volver a tus operaciones anteriores.',
+    ],
+  },
+  {
+    key: 'proposicional',
+    nombre: 'Proposicional',
+    titulo: 'Lógica Proposicional',
+    resumen: 'Escribe una proposición con P, Q, R… y obtén su tabla de verdad completa, sin armarla a mano.',
+    puntos: [
+      'Conectores: ∧ (y), ∨ (o), → (implica), ↔ (si y solo si) y ¬ (no).',
+      'Tabla de verdad con todas las combinaciones de V y F.',
+      'Botón «Implicación Compuesta» para analizar tu expresión.',
+      'Ideal para comprobar tautologías y equivalencias.',
+    ],
+  },
+  {
+    key: 'booleana',
+    nombre: 'Booleana',
+    titulo: 'Lógica Booleana',
+    resumen: 'Pasa de una expresión a su tabla, su versión mínima y su circuito, todo en la misma pantalla.',
+    puntos: [
+      'Operadores & (AND), | (OR), ^ (XOR) y ~ (NOT).',
+      'Cuatro vistas: Tabla de verdad, Minimización, Karnaugh y Circuito.',
+      'Comprueba leyes como De Morgan, identidad y dominación.',
+      'Muestra 1 para verdadero y 0 para falso.',
+    ],
+  },
+  {
+    key: 'relacion',
+    nombre: 'Relación',
+    titulo: 'Simulador de Circuitos',
+    resumen: 'Un lienzo para armar circuitos digitales con tus propias manos y ver cómo responden.',
+    puntos: [
+      'Arrastra compuertas AND, OR y NOT, y añade entradas y salidas.',
+      'Toca una compuerta y luego otra para conectarlas.',
+      'Doble toque en una entrada para cambiar su valor.',
+      'Un dedo recorre el lienzo; dos dedos hacen zoom. Con «Reiniciar» empiezas de cero.',
+    ],
+  },
+];
+
+const pasos = [
+  { t: 'Abre LogicApp', d: 'En el menú principal verás cuatro botones de colores, uno por cada tema.' },
+  { t: 'Elige un tema', d: 'Conjuntos, Proposicional, Booleana o Relación. Toca el que necesites.' },
+  { t: 'Escribe tu expresión', d: 'Usa los símbolos de cada módulo. Abajo tienes la guía de cada uno.' },
+  { t: 'Lee el resultado', d: 'La tabla, el conjunto o el circuito aparecen en la misma pantalla.' },
+];
+---
+<Layout>
+  <header class="nav-wrap">
+    <div class="nav-in">
+      <a class="brand" href="#inicio" aria-label="LogicApp, ir al inicio">
+        <img src="/img/logo-256.webp" alt="" width="34" height="34" />
+        <span><span class="b">Logic</span><span class="r">APP</span></span>
+      </a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">☰</button>
+      <nav class="nav" id="nav" aria-label="Principal">
+        <a href="#que-es">Para qué sirve</a>
+        <a href="#simulador">Simulador</a>
+        <a href="#manual">Manual</a>
+        <a href="#teoremas">Teoremas</a>
+        <a href="#presentacion">Presentación</a>
+        <a href="#requisitos">Requisitos</a>
+        <a class="cta" href="#requisitos">Descargar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <h1><span class="b">Logic</span><span class="r">APP</span></h1>
+          <p class="slogan">aprende y disfruta</p>
+          <p class="lede">
+            Lógica proposicional, conjuntos, álgebra booleana y circuitos digitales en tu iPhone.
+            Escribe una expresión y mira la tabla, el resultado o el circuito paso a paso.
+          </p>
+          <div class="btns">
+            <a class="btn-main" href="#presentacion">Ver la presentación</a>
+            <a class="btn-ghost" href="#manual">Cómo se usa</a>
+          </div>
+          <div class="chips">
+            <span class="chip">Tablas de verdad</span>
+            <span class="chip">Mapas de Karnaugh</span>
+            <span class="chip">Circuitos lógicos</span>
+            <span class="chip">Modo juego</span>
+          </div>
+        </div>
+        <div class="hero-phone">
+          <Phone cycle />
+        </div>
+      </div>
+    </section>
+
+    <!-- PARA QUÉ SIRVE -->
+    <section id="que-es">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2 class="h2">Una app para estudiar matemáticas discretas</h2>
+          <p class="lede">
+            LogicApp nació como apoyo para las materias de lógica y álgebra abstracta. Resuelve los
+            ejercicios que normalmente se hacen a mano y te muestra cómo se llega al resultado, para
+            que practiques y compruebes lo que aprendes.
+          </p>
+        </div>
+
+        <div class="explorer" id="explorer" style="--mod: var(--c-conjuntos)">
+          <div>
+            <div class="tablist" role="tablist" aria-label="Temas de LogicApp">
+              {modulos.map((m, i) => (
+                <button class="tab" role="tab" id={`tab-${m.key}`} data-key={m.key} aria-controls={`panel-${m.key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{m.nombre}</button>
+              ))}
+            </div>
+            {modulos.map((m, i) => (
+              <div class="panel" role="tabpanel" id={`panel-${m.key}`} aria-labelledby={`tab-${m.key}`} data-key={m.key} hidden={i !== 0}>
+                <h3>{m.titulo}</h3>
+                <p class="lede">{m.resumen}</p>
+                <ul class="ticks">
+                  {m.puntos.map((p) => <li>{p}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div class="phone-col">
+            <Phone keys={['conjuntos', 'proposicional', 'booleana', 'relacion']} first="conjuntos" label="Pantalla del tema elegido" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULADOR -->
+    <Simulator />
+
+    <!-- MANUAL -->
+    <section id="manual">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2 class="h2">Manual de uso</h2>
+          <p class="lede">Cuatro pasos para empezar y una guía de símbolos para cada tema.</p>
+        </div>
+
+        <ol class="steps" style="list-style:none;padding:0">
+          {pasos.map((p) => (
+            <li class="step" data-reveal>
+              <h4>{p.t}</h4>
+              <p>{p.d}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div class="manual" data-manual>
+          <div class="m-tabs" role="tablist" aria-label="Guía por tema">
+            <button class="m-tab" role="tab" data-key="conjuntos" aria-selected="true" style="--tc:var(--c-conjuntos)">Conjuntos</button>
+            <button class="m-tab" role="tab" data-key="proposicional" aria-selected="false" style="--tc:var(--c-proposicional)">Proposicional</button>
+            <button class="m-tab" role="tab" data-key="booleana" aria-selected="false" style="--tc:var(--c-booleana)">Booleana</button>
+            <button class="m-tab" role="tab" data-key="relacion" aria-selected="false" style="--tc:var(--c-relacion)">Circuitos</button>
+          </div>
+
+          <div class="m-panel" role="tabpanel" data-key="conjuntos">
+            <div>
+              <h4>Lógica de Conjuntos</h4>
+              <ol>
+                <li>Elige <strong>Numérico</strong> o <strong>Alfabético</strong>.</li>
+                <li>Escribe los elementos de cada conjunto separados por comas.</li>
+                <li>Si necesitas más, toca <strong>Agregar Conjunto</strong>.</li>
+                <li>Elige la operación en el menú desplegable.</li>
+                <li>Lee el resultado en la tarjeta <strong>Resultados</strong>. Con <strong>Borrar</strong> limpias todo.</li>
+              </ol>
+            </div>
+            <div>
+              <h5>Ejemplos</h5>
+              <div class="ex">
+                <div><code>1, 2, 3</code> <span class="eq">∪</span> <code>2, 3, 4</code> <span class="eq">=</span> <span class="res">{'{1, 2, 3, 4}'}</span></div>
+                <div><code>1, 2</code> <span class="eq">∩</span> <code>2, 3</code> <span class="eq">=</span> <span class="res">{'{2}'}</span></div>
+                <div><code>3, 4, 5</code> <span class="eq">∩</span> <code>5, 6, 7</code> <span class="eq">=</span> <span class="res">{'{5}'}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="m-panel" role="tabpanel" data-key="proposicional" hidden>
+            <div>
+              <h4>Lógica Proposicional</h4>
+              <table class="ops">
+                <thead><tr><th>Símbolo</th><th>Significa</th></tr></thead>
+                <tbody>
+                  <tr><td><code>∧</code></td><td>y</td></tr>
+                  <tr><td><code>∨</code></td><td>o</td></tr>
+                  <tr><td><code>→</code></td><td>implica</td></tr>
+                  <tr><td><code>↔</code></td><td>si y solo si</td></tr>
+                  <tr><td><code>¬</code></td><td>no</td></tr>
+                </tbody>
+              </table>
+              <p>Las variables son letras mayúsculas: <code>P</code>, <code>Q</code>, <code>R</code>…</p>
+            </div>
+            <div>
+              <h5>Ejemplos válidos</h5>
+              <div class="ex">
+                <div><code>P ∧ Q → R</code></div>
+                <div><code>¬(P ∨ Q) ↔ (¬P ∧ ¬Q)</code></div>
+                <div><code>(P → Q) ∧ (Q → R) → (P → R)</code></div>
+              </div>
+              <p style="margin-top:16px">Escribe la expresión, toca <strong>Implicación Compuesta</strong> y se genera la tabla de verdad. <strong>Limpiar</strong> borra la expresión.</p>
+            </div>
+          </div>
+
+          <div class="m-panel" role="tabpanel" data-key="booleana" hidden>
+            <div>
+              <h4>Lógica Booleana</h4>
+              <table class="ops">
+                <thead><tr><th>Símbolo</th><th>Operación</th></tr></thead>
+                <tbody>
+                  <tr><td><code>&amp;</code></td><td>AND</td></tr>
+                  <tr><td><code>|</code></td><td>OR</td></tr>
+                  <tr><td><code>^</code></td><td>XOR</td></tr>
+                  <tr><td><code>~</code></td><td>NOT</td></tr>
+                </tbody>
+              </table>
+              <p>Variables: <code>A</code>, <code>B</code>, <code>C</code>… o <code>1</code> y <code>0</code>. Las tablas muestran 1 (verdadero) y 0 (falso).</p>
+            </div>
+            <div>
+              <h5>Ejemplos válidos</h5>
+              <div class="ex">
+                <div><code>A &amp; B | C</code></div>
+                <div><code>~(A | B)</code> <span class="eq">=</span> <code>~A &amp; ~B</code> <span class="res">De Morgan</span></div>
+                <div><code>(A &amp; B) ^ (A | C)</code></div>
+              </div>
+              <p style="margin-top:16px">Cambia entre <strong>Tabla de Verdad</strong>, <strong>Minimización</strong>, <strong>Karnaugh</strong> y <strong>Circuito</strong> para ver la misma expresión de cuatro formas.</p>
+            </div>
+          </div>
+
+          <div class="m-panel" role="tabpanel" data-key="relacion" hidden>
+            <div>
+              <h4>Simulador de Circuitos</h4>
+              <ol>
+                <li>Agrega entradas, compuertas y salidas al editor.</li>
+                <li>Arrastra una compuerta para moverla.</li>
+                <li>Toca una compuerta y luego otra para conectarlas. La primera se resalta en amarillo mientras esperas el destino.</li>
+                <li>Doble toque en una entrada para cambiar su valor.</li>
+              </ol>
+            </div>
+            <div>
+              <h5>Lienzo</h5>
+              <div class="ex">
+                <div><span class="res">1 dedo</span> <span class="eq">recorre el lienzo</span></div>
+                <div><span class="res">2 dedos</span> <span class="eq">hacen zoom</span></div>
+                <div><span class="res">Reiniciar</span> <span class="eq">borra el circuito</span></div>
+              </div>
+              <p style="margin-top:16px">Las pestañas <strong>Mapa K</strong>, <strong>Ecuación</strong> y <strong>Circuito</strong> muestran tu diseño en cada representación.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="game" data-reveal>
+          <div class="shake" aria-hidden="true"></div>
+          <div>
+            <h3>Modo juego: agita tu iPhone</h3>
+            <p>En cualquier momento, agita el dispositivo para abrir una trivia con preguntas al azar sobre los cuatro temas. Si fallas, la app te muestra la respuesta correcta.</p>
+            <div class="pts"><span class="chip">+10 puntos por respuesta correcta</span><span class="chip">Preguntas de los 4 temas</span></div>
+          </div>
+        </div>
+
+        <div class="faq">
+          <h3>Preguntas frecuentes</h3>
+          <details>
+            <summary>¿Dónde encuentro el instructivo dentro de la app?</summary>
+            <p>En el menú principal, toca el botón <strong>?</strong> de la esquina superior derecha. Ahí verás cómo usar cada tema.</p>
+          </details>
+          <details>
+            <summary>¿Cómo abro el modo juego?</summary>
+            <p>Agita tu iPhone o iPad. Se abre la trivia y puedes empezar a responder.</p>
+          </details>
+          <details>
+            <summary>¿Funciona en iPad?</summary>
+            <p>Sí. LogicApp está hecha para iPhone y iPad.</p>
+          </details>
+          <details>
+            <summary>¿Cómo escribo los símbolos ∧, ∨ y →?</summary>
+            <p>La pantalla de Lógica Proposicional incluye un teclado de símbolos para insertarlos con un toque.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEOREMAS -->
+    <Teoremas />
+
+    <!-- PRESENTACIÓN -->
+    <section id="presentacion">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2 class="h2">Mírala en acción</h2>
+          <p class="lede">Un recorrido de menos de un minuto por los cuatro temas y el modo juego.</p>
+        </div>
+        <div class="video-frame" data-reveal>
+          <video controls playsinline preload="metadata" poster="/img/poster.webp">
+            <source src="/video/logicapp-presentacion.mp4" type="video/mp4" />
+            Tu navegador no puede reproducir este video.
+          </video>
+        </div>
+        <p class="vid-note">Presentación de LogicApp: lógica proposicional, conjuntos, booleana y relaciones.</p>
+      </div>
+    </section>
+
+    <!-- REQUISITOS -->
+    <section id="requisitos">
+      <div class="wrap req">
+        <div>
+          <div class="sec-head" data-reveal style="margin-bottom:32px">
+            <h2 class="h2">Requisitos</h2>
+            <p class="lede">Lo que necesitas para usar LogicApp.</p>
+          </div>
+          <dl class="req-list">
+            <div class="req-row"><dt>Dispositivo</dt><dd>iPhone o iPad</dd></div>
+            <div class="req-row"><dt>Sistema</dt><dd>{SITE.ios} o superior</dd></div>
+            <div class="req-row"><dt>Versión</dt><dd>1.0</dd></div>
+            <div class="req-row"><dt>Temas</dt><dd>Conjuntos, Proposicional, Booleana y Relación</dd></div>
+          </dl>
+        </div>
+        <div class="dl-card" data-reveal>
+          <img src="/img/icon-512.png" alt="Ícono de LogicApp" width="120" height="120" />
+          <h3>LogicApp</h3>
+          <p>Aprende y disfruta la lógica.</p>
+          {APP_STORE_URL
+            ? <a class="btn-main" href={APP_STORE_URL}>Descargar en App Store</a>
+            : <span class="btn-main btn-off" aria-disabled="true">Disponible pronto</span>}
+          <a class="btn-ghost" href={PDF_URL} target="_blank" rel="noopener noreferrer">Ver la tesis (PDF)</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRÉDITOS -->
+    <section style="padding-top:0">
+      <div class="wrap">
+        <div class="credits" data-reveal>
+          <img src="/img/tec.png" alt="Tecnológico de Tuxtla Gutiérrez" width="150" height="150" loading="lazy" />
+          <div>
+            <h3>Proyecto del Tecnológico de Tuxtla</h3>
+            <p>
+              Creada por <strong>{SITE.author}</strong> (no. de control {SITE.control}),
+              {SITE.carrera}. Asesor: <strong>{SITE.asesor}</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="brand" href="#inicio">
+      <img src="/img/logo-256.webp" alt="" width="34" height="34" />
+      <span><span class="b">Logic</span><span class="r">APP</span></span>
+    </a>
+    <p>Aprende y disfruta · Hecha en Tuxtla Gutiérrez, Chiapas</p>
+  </footer>
+</Layout>
